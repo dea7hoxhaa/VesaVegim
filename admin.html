@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V & V — Galeria e Dasmës</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:     #0D1B2A;
+            --navy-mid: #152638;
+            --navy-lt:  #1e3a54;
+            --ivory:    #F7F0E3;
+            --ivory-dim:#c8bfb0;
+            --gold:     #C9A96E;
+            --gold-lt:  #DEC38E;
+            --sage:     #8A9E85;
+            --panel:    rgba(255,255,255,0.035);
+            --border:   rgba(201,169,110,0.18);
+        }
+        html, body { height: 100%; }
+        body {
+            font-family: 'Jost', sans-serif;
+            background: var(--navy);
+            color: var(--ivory);
+            display: flex; flex-direction: column;
+            min-height: 100vh; overflow-x: hidden;
+        }
+
+        /* LOGIN */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 999;
+            background: var(--navy);
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        #login-screen.out { opacity: 0; pointer-events: none; }
+        .login-box {
+            width: min(400px, 92vw);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: clamp(32px, 6vw, 52px);
+        }
+        .login-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(30px, 7vw, 44px);
+            font-weight: 400; text-align: center;
+            color: var(--ivory); margin-bottom: 6px;
+        }
+        .login-logo em { font-style: italic; color: var(--gold-lt); }
+        .login-sub {
+            text-align: center; font-size: 10px;
+            letter-spacing: 4px; text-transform: uppercase;
+            color: var(--sage); margin-bottom: 36px;
+        }
+        .login-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+        .login-field label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+        .login-field input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border); border-radius: 3px;
+            padding: 13px 16px; color: var(--ivory);
+            font-family: 'Jost', sans-serif; font-size: 15px; font-weight: 300;
+            width: 100%; min-height: 48px; transition: border-color 0.2s; -webkit-appearance: none;
+        }
+        .login-field input:focus { outline: none; border-color: var(--gold); }
+        .login-btn {
+            width: 100%; margin-top: 8px;
+            background: var(--gold); color: var(--navy);
+            border: none; border-radius: 3px; padding: 15px;
+            font-family: 'Jost', sans-serif; font-size: 12px;
+            letter-spacing: 3px; text-transform: uppercase; font-weight: 600;
+            cursor: pointer; min-height: 50px; transition: background 0.2s, transform 0.2s;
+        }
+        .login-btn:hover { background: var(--gold-lt); transform: translateY(-1px); }
+        .login-error { margin-top: 12px; font-size: 13px; color: #e8a0a0; text-align: center; display: none; }
+
+        /* SHELL */
+        #app { display: none; flex-direction: column; min-height: 100vh; }
+        #app.visible { display: flex; }
+
+        .topbar {
+            background: rgba(13,27,42,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 clamp(16px,4vw,40px);
+            height: 60px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-brand { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; color: var(--ivory); }
+        .topbar-brand em { font-style: italic; color: var(--gold); }
+        .topbar-right { display: flex; align-items: center; gap: 20px; }
+        .topbar-date { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--ivory-dim); display: none; }
+        @media(min-width:540px){ .topbar-date { display: block; } }
+        .logout-btn {
+            background: none; border: 1px solid rgba(247,240,227,0.15);
+            color: var(--ivory-dim); border-radius: 3px; padding: 7px 14px;
+            font-family: 'Jost', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+            cursor: pointer; transition: all 0.2s; min-height: 36px;
+        }
+        .logout-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+        .main { flex: 1; padding: clamp(24px,4vw,48px) clamp(16px,4vw,40px); max-width: 1280px; width: 100%; margin: 0 auto; }
+        .sec-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(24px,4vw,36px); font-weight: 400; color: var(--ivory);
+            margin-bottom: 10px;
+            display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+        }
+        .sec-title em { font-style: italic; color: var(--gold-lt); }
+        .sec-sub { font-family: 'Jost', sans-serif; font-size: 13px; color: var(--ivory-dim); font-weight: 300; }
+        .page-note {
+            color: var(--ivory-dim); font-size: 14px; font-weight: 300;
+            line-height: 1.7; margin-bottom: 26px; max-width: 680px;
+        }
+
+        .btn-sm {
+            padding: 10px 20px; border-radius: 3px;
+            font-family: 'Jost', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600;
+            cursor: pointer; border: none; min-height: 40px; transition: all 0.2s;
+        }
+        .btn-sm.gold { background: var(--gold); color: var(--navy); }
+        .btn-sm.gold:hover { background: var(--gold-lt); }
+        .btn-sm.outline { background: none; border: 1px solid var(--border); color: var(--ivory-dim); }
+        .btn-sm.outline:hover { border-color: var(--gold); color: var(--gold); }
+        .btn-sm.danger { background: rgba(192,57,43,0.12); border: 1px solid rgba(192,57,43,0.28); color: #eb8080; }
+        .btn-sm.danger:hover { background: rgba(192,57,43,0.22); }
+
+        .gallery-controls { display: flex; gap: 10px; margin-bottom: 24px; align-items: center; flex-wrap: wrap; }
+        .view-toggle { display: flex; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+        .view-toggle button {
+            background: none; border: none; padding: 8px 14px;
+            color: var(--ivory-dim); cursor: pointer; font-size: 16px;
+            transition: all 0.2s; min-height: 36px;
+        }
+        .view-toggle button.active { background: rgba(201,169,110,0.12); color: var(--gold); }
+
+        .upload-zone {
+            border: 2px dashed rgba(201,169,110,0.22); border-radius: 4px;
+            padding: clamp(28px,5vw,52px) clamp(20px,3vw,40px);
+            text-align: center; cursor: pointer; transition: all 0.25s;
+            position: relative; background: rgba(201,169,110,0.02); margin-bottom: 28px;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: rgba(201,169,110,0.5); background: rgba(201,169,110,0.06);
+        }
+        .upload-zone input[type="file"] {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+        }
+        .uz-icon { font-size: 28px; margin-bottom: 8px; }
+        .uz-title { font-family: 'Playfair Display', serif; font-size: clamp(16px,3vw,20px); color: var(--ivory); margin-bottom: 6px; }
+        .uz-sub { font-size: 12px; color: var(--ivory-dim); font-weight: 300; }
+        .uz-sub strong { color: var(--gold); font-weight: 500; }
+
+        .empty-state { padding: 64px 24px; text-align: center; color: var(--ivory-dim); }
+        .empty-state .es-icon { font-size: 38px; margin-bottom: 12px; }
+        .empty-state p { font-size: 14px; font-weight: 300; opacity: 0.6; }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(clamp(120px,18vw,210px), 1fr));
+            gap: 12px;
+        }
+        .media-card {
+            position: relative; border-radius: 3px; overflow: hidden;
+            border: 1px solid rgba(201,169,110,0.12);
+            background: var(--navy-lt); aspect-ratio: 1; cursor: pointer;
+        }
+        .media-card img, .media-card video {
+            width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s;
+        }
+        .media-card:hover img, .media-card:hover video { transform: scale(1.05); }
+        .card-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(to top, rgba(13,27,42,0.92) 0%, rgba(13,27,42,0.2) 55%, transparent 100%);
+            opacity: 0; transition: opacity 0.2s;
+            display: flex; flex-direction: column; justify-content: flex-end; padding: 10px;
+        }
+        .media-card:hover .card-overlay { opacity: 1; }
+        .card-name { font-size: 11px; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+        .card-date { font-size: 10px; color: var(--ivory-dim); margin-bottom: 8px; }
+        .card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .card-download, .card-del {
+            background: rgba(13,27,42,0.78); border: 1px solid rgba(247,240,227,0.12);
+            color: var(--ivory); border-radius: 3px; font-size: 10px;
+            cursor: pointer; padding: 6px 8px; font-family: 'Jost', sans-serif;
+        }
+        .card-download:hover { border-color: var(--gold); color: var(--gold); }
+        .card-del:hover { background: rgba(192,57,43,0.7); }
+        .video-pill {
+            position: absolute; top: 6px; left: 6px;
+            background: rgba(13,27,42,0.72); color: var(--gold);
+            font-size: 9px; letter-spacing: 1.5px; padding: 3px 7px; border-radius: 2px;
+        }
+
+        .media-list { display: flex; flex-direction: column; gap: 4px; }
+        .media-list-item {
+            display: grid; grid-template-columns: 52px 1fr auto;
+            gap: 14px; align-items: center; padding: 12px 16px;
+            background: var(--panel); border: 1px solid var(--border); border-radius: 3px;
+            transition: background 0.15s;
+        }
+        .media-list-item:hover { background: rgba(255,255,255,0.045); }
+        .list-thumb { width: 52px; height: 52px; border-radius: 2px; object-fit: cover; border: 1px solid var(--border); }
+        .list-name { font-size: 13px; color: var(--ivory); font-weight: 400; }
+        .list-meta { font-size: 11px; color: var(--ivory-dim); font-weight: 300; margin-top: 2px; }
+        .list-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+        #lightbox {
+            position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.93);
+            display: none; align-items: center; justify-content: center;
+            flex-direction: column; gap: 16px; padding: 20px;
+        }
+        #lightbox.open { display: flex; }
+        #lightbox img, #lightbox video { max-width: 100%; max-height: 78vh; border-radius: 2px; object-fit: contain; }
+        #lb-close {
+            position: absolute; top: 16px; right: 20px;
+            background: none; border: none; color: rgba(247,240,227,0.7);
+            font-size: 30px; cursor: pointer; line-height: 1;
+        }
+        #lb-close:hover { color: var(--ivory); }
+        #lb-caption { font-size: 12px; color: var(--ivory-dim); letter-spacing: 1px; text-align: center; }
+        #lb-nav { display: flex; gap: 20px; align-items: center; }
+        .lb-arrow {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+            color: var(--ivory); border-radius: 50%; width: 42px; height: 42px;
+            font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: background 0.2s;
+        }
+        .lb-arrow:hover { background: rgba(201,169,110,0.2); }
+
+        #toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+            background: var(--navy-mid); border: 1px solid var(--border);
+            color: var(--ivory); padding: 12px 24px; border-radius: 4px;
+            font-size: 13px; opacity: 0; transition: all 0.3s ease;
+            pointer-events: none; white-space: nowrap; z-index: 600;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        #toast.success { border-color: rgba(39,174,96,0.4); }
+        #toast.error   { border-color: rgba(192,57,43,0.4); }
+
+        @media(max-width:620px) {
+            .media-list-item { grid-template-columns: 52px 1fr; }
+            .list-actions { grid-column: 1 / -1; justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+    <div class="login-box">
+        <div class="login-logo">Vegim <em>&</em> Vesa</div>
+        <div class="login-sub">Galeria e Dasmës · Privat</div>
+        <div class="login-field">
+            <label for="l-user">Vesa apo Vegimi?</label>
+            <input type="text" id="l-user" placeholder="" autocomplete="username">
+        </div>
+        <div class="login-field">
+            <label for="l-pass">Passwordi</label>
+            <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="login-btn" onclick="doLogin()">Log in</button>
+        <div class="login-error" id="login-error">Ke gabuar diku! Provo përsëri.</div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+    <div class="topbar">
+        <div class="topbar-brand">V <em>&</em> V</div>
+        <div class="topbar-right">
+            <div class="topbar-date">5 Korrik 2026 · Strugë</div>
+            <button class="logout-btn" onclick="doLogout()">Dil</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="sec-title">
+            Galeria e Dasmës
+            <em class="sec-sub" id="gallery-count-label"></em>
+        </div>
+        <p class="page-note">
+        </p>
+
+        <div class="gallery-controls">
+            <div class="view-toggle">
+                <button class="active" id="vt-grid" onclick="setView('grid')" title="Pamje grid">⊞</button>
+                <button id="vt-list" onclick="setView('list')" title="Pamje listë">≡</button>
+            </div>
+            <button class="btn-sm outline" onclick="refreshGallery()" title="Merri ngarkimet e fundit">↻ Refresh</button>
+            <button class="btn-sm gold" onclick="downloadAllMedia()">↓ Shkarko Të Gjitha</button>
+            <button class="btn-sm danger" onclick="clearAllMedia()">Fshi Të Gjitha</button>
+        </div>
+
+        <div class="upload-zone" id="upload-zone">
+            <input type="file" id="file-input" accept="image/*,video/*" multiple>
+            <div class="uz-icon">📁</div>
+            <div class="uz-title">Shto foto & video</div>
+            <div class="uz-sub">Tërhiq & lësho ose <strong>shfleto </strong> — pranohen edhe foto edhe video</div>
+        </div>
+
+        <div id="media-container"></div>
+    </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox">
+    <button id="lb-close" onclick="closeLightbox()">×</button>
+    <div id="lb-media"></div>
+    <div id="lb-caption"></div>
+    <div id="lb-nav">
+        <button class="lb-arrow" onclick="lbNav(-1)">‹</button>
+        <button class="btn-sm gold" onclick="downloadCurrentMedia()">↓ Shkarko</button>
+        <button class="lb-arrow" onclick="lbNav(1)">›</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // CONFIG
+    const CREDS = { username: 'vesa', password: 'dasmaVV2026' };
+
+    // STATE
+    let mediaItems = [];
+    let currentView = 'grid';
+    let lbIndex = 0;
+
+    // STORAGE
+    async function storageGet(key) {
+        const isMedia = key === 'wedding-media';
+        if (window.storage) {
+            try {
+                const r = await window.storage.get(key, isMedia);
+                return r ? JSON.parse(r.value) : null;
+            } catch {
+                return null;
+            }
+        }
+        try {
+            const v = localStorage.getItem(key);
+            return v ? JSON.parse(v) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async function storageSet(key, value) {
+        const isMedia = key === 'wedding-media';
+        if (window.storage) {
+            try { await window.storage.set(key, JSON.stringify(value), isMedia); } catch {}
+        } else {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+        }
+    }
+
+    // LOGIN
+    document.getElementById('l-user').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('l-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    function doLogin() {
+        const u = document.getElementById('l-user').value.trim();
+        const p = document.getElementById('l-pass').value;
+
+        if (u === CREDS.username && p === CREDS.password) {
+            const ls = document.getElementById('login-screen');
+            ls.classList.add('out');
+
+            setTimeout(() => {
+                ls.style.display = 'none';
+                document.getElementById('app').classList.add('visible');
+                init();
+            }, 500);
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+            document.getElementById('l-pass').value = '';
+        }
+    }
+
+    function doLogout() {
+        document.getElementById('app').classList.remove('visible');
+        const ls = document.getElementById('login-screen');
+        ls.style.display = 'flex';
+        ls.classList.remove('out');
+        document.getElementById('l-pass').value = '';
+        document.getElementById('login-error').style.display = 'none';
+    }
+
+    // INIT
+    async function init() {
+        mediaItems = (await storageGet('wedding-media')) || [];
+        renderGallery();
+    }
+
+    function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    }
+
+    function fileExtension(item) {
+        const byName = item.name && item.name.includes('.') ? item.name.split('.').pop().toLowerCase() : '';
+        if (byName) return byName;
+
+        const mime = (item.src.match(/^data:([^;]+);/) || [])[1] || '';
+        if (mime.includes('jpeg')) return 'jpg';
+        if (mime.includes('png')) return 'png';
+        if (mime.includes('heic')) return 'heic';
+        if (mime.includes('webp')) return 'webp';
+        if (mime.includes('mp4')) return 'mp4';
+        if (mime.includes('quicktime')) return 'mov';
+        return item.type === 'video' ? 'mp4' : 'jpg';
+    }
+
+    function safeFileName(item, index) {
+        const original = item.name ? item.name.replace(/[\\/:*?"<>|]/g, '-') : '';
+        if (original && original.includes('.')) return original;
+        return `vegim-vesa-${String(index + 1).padStart(3, '0')}.${fileExtension(item)}`;
+    }
+
+    function dataURLToBlob(dataURL) {
+        const parts = dataURL.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+        const binary = atob(parts[1]);
+        const array = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+            array[i] = binary.charCodeAt(i);
+        }
+
+        return new Blob([array], { type: mime });
+    }
+
+    function downloadBlob(blob, filename) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(a.href);
+            a.remove();
+        }, 1000);
+    }
+
+    function downloadMedia(index) {
+        const item = mediaItems[index];
+        if (!item) return;
+
+        const filename = safeFileName(item, index);
+        const blob = dataURLToBlob(item.src);
+        downloadBlob(blob, filename);
+        showToast('Fotoja u shkarkua.', 'success');
+    }
+
+    function downloadCurrentMedia() {
+        downloadMedia(lbIndex);
+    }
+
+    async function downloadAllMedia() {
+        if (!mediaItems.length) {
+            showToast('Nuk ka ende foto për shkarkim.', 'error');
+            return;
+        }
+
+        if (window.JSZip) {
+            const zip = new JSZip();
+
+            mediaItems.forEach((item, index) => {
+                zip.file(safeFileName(item, index), dataURLToBlob(item.src));
+            });
+
+            showToast('Duke përgatitur ZIP...', 'success');
+            const blob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(blob, 'vegim-vesa-fotot.zip');
+            showToast('Të gjitha fotot u shkarkuan.', 'success');
+            return;
+        }
+
+        mediaItems.forEach((_, index) => {
+            setTimeout(() => downloadMedia(index), index * 300);
+        });
+        showToast('Fotot po shkarkohen një nga një.', 'success');
+    }
+
+    function renderGallery() {
+        const lbl = document.getElementById('gallery-count-label');
+        lbl.textContent = mediaItems.length ? `${mediaItems.length} foto/video` : '';
+
+        const container = document.getElementById('media-container');
+
+        if (!mediaItems.length) {
+            container.innerHTML = '<div class="empty-state"><div class="es-icon">🖼️</div><p>Ende nuk ka foto ose video.</p></div>';
+            return;
+        }
+
+        if (currentView === 'grid') {
+            container.innerHTML = `<div class="media-grid">${mediaItems.map((m, i) => `
+                <div class="media-card" onclick="openLightbox(${i})">
+                    ${m.type === 'video'
+                ? `<video src="${m.src}" muted></video><div class="video-pill">VIDEO</div>`
+                : `<img src="${m.src}" alt="${m.name || 'Foto dasme'}" loading="lazy">`
+            }
+                    <div class="card-overlay">
+                        <div class="card-name">${m.name || safeFileName(m, i)}</div>
+                        <div class="card-date">${m.date || '—'}</div>
+                        <div class="card-actions">
+                            <button class="card-download" onclick="event.stopPropagation(); downloadMedia(${i})">Shkarko</button>
+                            <button class="card-del" onclick="event.stopPropagation(); deleteMedia(${i})">Fshi</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}</div>`;
+        } else {
+            container.innerHTML = `<div class="media-list">${mediaItems.map((m, i) => `
+                <div class="media-list-item">
+                    ${m.type === 'video'
+                ? `<video class="list-thumb" src="${m.src}" muted></video>`
+                : `<img class="list-thumb" src="${m.src}" alt="${m.name || 'Foto dasme'}" loading="lazy">`
+            }
+                    <div>
+                        <div class="list-name">${m.name || safeFileName(m, i)}</div>
+                        <div class="list-meta">${m.type === 'video' ? 'Video' : 'Foto'} · ${m.date || '—'}</div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="btn-sm outline" onclick="downloadMedia(${i})">↓ Shkarko</button>
+                        <button class="btn-sm danger" onclick="deleteMedia(${i})">Fshi</button>
+                    </div>
+                </div>
+            `).join('')}</div>`;
+        }
+    }
+
+    function setView(v) {
+        currentView = v;
+        document.getElementById('vt-grid').classList.toggle('active', v === 'grid');
+        document.getElementById('vt-list').classList.toggle('active', v === 'list');
+        renderGallery();
+    }
+
+    const fileInput = document.getElementById('file-input');
+    const uploadZone = document.getElementById('upload-zone');
+
+    fileInput.addEventListener('change', handleFiles);
+    uploadZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        uploadZone.classList.add('drag-over');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadZone.classList.remove('drag-over');
+        handleFiles({ target: { files: e.dataTransfer.files } });
+    });
+
+    function handleFiles(e) {
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+
+        let loaded = 0;
+
+        files.forEach(file => {
+            const reader = new FileReader();
+
+            reader.onload = async ev => {
+                mediaItems.unshift({
+                    id: uid(),
+                    name: file.name,
+                    src: ev.target.result,
+                    type: file.type.startsWith('video/') ? 'video' : 'image',
+                    date: new Date().toISOString().slice(0, 10)
+                });
+
+                if (++loaded === files.length) {
+                    await storageSet('wedding-media', mediaItems);
+                    renderGallery();
+                    showToast(`${files.length} skedar${files.length > 1 ? 'ë' : ''} u shtuan.`, 'success');
+                }
+            };
+
+            reader.readAsDataURL(file);
+        });
+
+        fileInput.value = '';
+    }
+
+    async function refreshGallery() {
+        mediaItems = (await storageGet('wedding-media')) || [];
+        renderGallery();
+        showToast(`Galeria u rifreskua — ${mediaItems.length} foto/video`, 'success');
+    }
+
+    async function deleteMedia(idx) {
+        mediaItems.splice(idx, 1);
+        await storageSet('wedding-media', mediaItems);
+
+        if (document.getElementById('lightbox').classList.contains('open')) {
+            closeLightbox();
+        }
+
+        renderGallery();
+        showToast('Fotoja u fshi.', '');
+    }
+
+    async function clearAllMedia() {
+        if (!confirm('A jeni të sigurt që doni t’i fshini të gjitha fotot? Ky veprim nuk mund të kthehet.')) return;
+
+        mediaItems = [];
+        await storageSet('wedding-media', mediaItems);
+        renderGallery();
+        showToast('Galeria u fshi.', '');
+    }
+
+    // LIGHTBOX
+    function openLightbox(idx) {
+        lbIndex = idx;
+        showLB();
+        document.getElementById('lightbox').classList.add('open');
+        document.addEventListener('keydown', lbKey);
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('open');
+        document.removeEventListener('keydown', lbKey);
+    }
+
+    function showLB() {
+        const m = mediaItems[lbIndex];
+        if (!m) return;
+
+        document.getElementById('lb-media').innerHTML = m.type === 'video'
+            ? `<video src="${m.src}" controls autoplay style="max-width:100%;max-height:75vh;border-radius:2px;"></video>`
+            : `<img src="${m.src}" alt="${m.name || 'Foto dasme'}" style="max-width:100%;max-height:75vh;border-radius:2px;object-fit:contain;">`;
+
+        document.getElementById('lb-caption').textContent = `${m.name || safeFileName(m, lbIndex)} · ${lbIndex + 1} / ${mediaItems.length}`;
+    }
+
+    function lbNav(dir) {
+        lbIndex = (lbIndex + dir + mediaItems.length) % mediaItems.length;
+        showLB();
+    }
+
+    function lbKey(e) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') lbNav(1);
+        if (e.key === 'ArrowLeft') lbNav(-1);
+    }
+
+    document.getElementById('lightbox').addEventListener('click', e => {
+        if (e.target === document.getElementById('lightbox')) closeLightbox();
+    });
+
+    // TOAST
+    let toastTimer;
+    function showToast(msg, type = '') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'show ' + type;
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.className = '', 2800);
+    }
+</script>
+</body>
+</html>
